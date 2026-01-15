@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEC-OPS | AI Threat Detection</title>
+    <style>
+        /* --- RESET & BASIC SETUP --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #050a10; /* Deep dark blue/black */
+            color: #e6f1ff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 50% 50%, #112240 0%, #050a10 100%);
+            padding: 20px;
+        }
+
+        /* --- MAIN CARD CONTAINER --- */
+        .dashboard {
+            background: #0b111e;
+            width: 100%;
+            max-width: 900px; /* Responsive max width */
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(100, 255, 218, 0.1);
+            border: 1px solid #1e2d3d;
+            transition: all 0.3s ease;
+        }
+
+        /* --- HEADER --- */
+        header {
+            display: flex;
+            flex-wrap: wrap; /* Allows wrapping on small screens */
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #1e2d3d;
+            padding-bottom: 1rem;
+            gap: 15px;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: #64ffda; /* Neon Green/Cyan */
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .status-badge {
+            background: #1e2d3d;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: #8892b0;
+            white-space: nowrap;
+        }
+
+        /* --- FORM GRID (RESPONSIVE) --- */
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* Default: 3 Columns */
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Responsive Breakpoint: Mobile/Tablet */
+        @media (max-width: 768px) {
+            .input-grid {
+                grid-template-columns: 1fr; /* Stack vertically on small screens */
+                gap: 1rem;
+            }
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .header-controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: #8892b0;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        input, select {
+            background-color: #112240;
+            border: 1px solid #233554;
+            padding: 12px; /* Larger touch target */
+            border-radius: 6px;
+            color: #ccd6f6;
+            font-family: 'Courier New', monospace; /* Hacker font for data */
+            transition: all 0.2s ease;
+            font-size: 1rem;
+        }
+
+        /* --- KEYBOARD NAVIGATION STYLES --- */
+        input:focus, select:focus, button:focus {
+            outline: none;
+            border-color: #64ffda;
+            box-shadow: 0 0 0 3px rgba(100, 255, 218, 0.3); /* Visible Focus Ring */
+        }
+
+        /* --- BUTTONS --- */
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        button {
+            background: transparent;
+            color: #64ffda;
+            border: 1px solid #64ffda;
+            padding: 12px 30px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: rgba(100, 255, 218, 0.1);
+            box-shadow: 0 0 15px rgba(100, 255, 218, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        button.secondary {
+            border-color: #8892b0;
+            color: #8892b0;
+            padding: 8px 15px;
+            font-size: 0.8rem;
+        }
+        button.secondary:hover {
+            border-color: #ccd6f6;
+            color: #ccd6f6;
+            background: rgba(136, 146, 176, 0.1);
+        }
+
+        /* --- TERMINAL OUTPUT --- */
+        .terminal {
+            background-color: #000;
+            border-left: 4px solid #333;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            font-family: 'Courier New', monospace;
+            border-radius: 4px;
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .terminal h3 { margin-bottom: 10px; font-size: 1rem; }
+        .terminal p { margin-bottom: 5px; font-size: 0.9rem; }
+
+        /* Results Styling */
+        .safe-mode {
+            border-left-color: #64ffda;
+        }
+        .safe-text { color: #64ffda; }
+        
+        .danger-mode {
+            border-left-color: #ff5555;
+            background-color: rgba(255, 85, 85, 0.05);
+        }
+        .danger-text { color: #ff5555; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <header>
+            <h1>Network Traffic Analyzer</h1>
+            <div class="header-controls">
+                <div class="status-badge">System Status: ONLINE</div>
+                <button class="secondary" onclick="runDiagnostics()" tabindex="0">Run Diagnostics</button>
+            </div>
+        </header>
+
+        <form id="scanForm">
+            <div class="input-grid">
+                <div class="input-group">
+                    <label for="proto">Protocol (proto)</label>
+                    <select id="proto" tabindex="0">
+                        <option value="tcp">TCP</option>
+                        <option value="udp">UDP</option>
+                        <option value="icmp">ICMP</option>
+                        <option value="arp">ARP</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label for="service">Service (service)</label>
+                    <input type="text" id="service" value="http" tabindex="0">
+                </div>
+                <div class="input-group">
+                    <label for="state">State (state)</label>
+                    <input type="text" id="state" value="FIN" tabindex="0">
+                </div>
+
+                <div class="input-group">
+                    <label for="dur">Duration (dur)</label>
+                    <input type="number" step="any" id="dur" value="0.5" tabindex="0">
+                </div>
+                <div class="input-group">
+                    <label for="spkts">Source Pkts</label>
+                    <input type="number" id="spkts" value="10" tabindex="0">
+                </div>
+                <div class="input-group">
+                    <label for="dpkts">Dest Pkts</label>
+                    <input type="number" id="dpkts" value="12" tabindex="0">
+                </div>
+
+                <div class="input-group">
+                    <label for="sbytes">Source Bytes</label>
+                    <input type="number" id="sbytes" value="1000" tabindex="0">
+                </div>
+                <div class="input-group">
+                    <label for="rate">Rate</label>
+                    <input type="number" step="any" id="rate" value="20" tabindex="0">
+                </div>
+                <div class="input-group">
+                    <label for="sttl">Source TTL</label>
+                    <input type="number" id="sttl" value="64" tabindex="0">
+                </div>
+                
+                <input type="hidden" id="dbytes" value="5000">
+                <input type="hidden" id="dttl" value="0">
+            </div>
+
+            <div class="actions">
+                <button type="submit" tabindex="0">Initialize Scan >></button>
+            </div>
+        </form>
+
+        <div id="resultBox" class="terminal" aria-live="polite">
+            <h3 id="resultHeader">SCAN COMPLETE</h3>
+            <p>> Target Analysis: <span id="statusText">...</span></p>
+            <p>> Confidence: <span id="confidenceText">...</span></p>
+            <p>> Recommendation: <span id="detailsText">...</span></p>
+        </div>
+    </div>
+
+    <script>
+        // DIAGNOSTICS FUNCTION
+        async function runDiagnostics() {
+            const resultBox = document.getElementById('resultBox');
+            const header = document.getElementById('resultHeader');
+            const status = document.getElementById('statusText');
+            const confidence = document.getElementById('confidenceText');
+            const details = document.getElementById('detailsText');
+
+            resultBox.style.display = 'block';
+            resultBox.className = "terminal";
+            header.innerText = "RUNNING DIAGNOSTICS...";
+            status.innerText = "Calculating metrics on test dataset...";
+            confidence.innerText = "Please wait...";
+            details.innerText = "";
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/evaluate');
+                const data = await response.json();
+
+                if (data.error) {
+                    header.innerText = "DIAGNOSTICS FAILED";
+                    status.innerText = "Error";
+                    details.innerText = data.error;
+                    resultBox.className = "terminal danger-mode";
+                } else {
+                    header.innerText = "SYSTEM DIAGNOSTICS REPORT";
+                    status.innerText = `Accuracy: ${data.accuracy}`;
+                    confidence.innerText = `Precision: ${data.precision} | Recall: ${data.recall}`;
+                    details.innerText = `Tested on ${data.total_samples} samples.`;
+                    resultBox.className = "terminal safe-mode";
+                }
+            } catch (error) {
+                header.innerText = "CONNECTION ERROR";
+                details.innerText = "Could not reach backend.";
+                resultBox.className = "terminal danger-mode";
+            }
+        }
+
+        // MAIN SCAN FORM HANDLER
+        document.getElementById('scanForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = document.querySelector('button[type="submit"]');
+            const originalText = btn.innerText;
+            btn.innerText = "SCANNING...";
+            btn.style.opacity = "0.7";
+
+            const data = {
+                dur: parseFloat(document.getElementById('dur').value),
+                proto: document.getElementById('proto').value,
+                service: document.getElementById('service').value,
+                state: document.getElementById('state').value,
+                spkts: parseInt(document.getElementById('spkts').value),
+                dpkts: parseInt(document.getElementById('dpkts').value),
+                sbytes: parseInt(document.getElementById('sbytes').value),
+                dbytes: parseInt(document.getElementById('dbytes').value),
+                rate: parseFloat(document.getElementById('rate').value),
+                sttl: parseInt(document.getElementById('sttl').value),
+                dttl: parseInt(document.getElementById('dttl').value)
+            };
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultBox = document.getElementById('resultBox');
+                const statusText = document.getElementById('statusText');
+                const confidenceText = document.getElementById('confidenceText');
+                const detailsText = document.getElementById('detailsText');
+
+                resultBox.style.display = 'block';
+                statusText.innerText = result.status;
+                confidenceText.innerText = result.confidence;
+                detailsText.innerText = result.details;
+
+                if (result.status === "THREAT DETECTED") {
+                    resultBox.className = "terminal danger-mode";
+                    statusText.className = "danger-text";
+                } else {
+                    resultBox.className = "terminal safe-mode";
+                    statusText.className = "safe-text";
+                }
+
+            } catch (error) {
+                alert("Connection Error: Is the Python backend running?");
+            } finally {
+                btn.innerText = originalText;
+                btn.style.opacity = "1";
+            }
+        });
+    </script>
+
+</body>
+</html>
